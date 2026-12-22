@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Savannah Biochemistry Shared Instrumentation Core — Instrument Usage</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="masthead wrap">
+  <h1 id="siteTitle"><em>Savannah Biochemistry</em> Shared Instrumentation Core</h1>
+  <p id="siteBlurb"></p>
+</div>
+
+<header>
+  <div class="wrap topbar">
+    <div class="tabs" id="tabs"></div>
+  </div>
+  <nav class="wrap secnav" id="secnav" aria-label="Sections"></nav>
+</header>
+
+<main class="wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="kicker" id="heroKicker">Booked instrument time</div>
+    <div class="hx big"><span id="heroHours" class="num">0</span><span class="u">hours</span></div>
+    <p class="heroSub" id="heroSub"></p>
+    <div class="strip" id="strip"></div>
+  </div>
+
+  <!-- INSTRUMENTS -->
+  <section id="instruments">
+    <h2>Overview of <em>instrument usage</em></h2>
+    <p class="lede">Booked hours per instrument. Click one to open its detail.</p>
+    <div class="card">
+      <div class="rows" id="instRows"></div>
+    </div>
+  </section>
+
+  <!-- MONTHS -->
+  <section id="months">
+    <h2>Monthly <em>trends</em></h2>
+    <div class="card">
+      <div class="bar-head" style="display:flex;gap:8px;margin-bottom:14px">
+        <button class="toggle on" data-metric="hours">Hours</button>
+        <button class="toggle" data-metric="sessions">Sessions</button>
+      </div>
+      <svg id="monthChart" viewBox="0 0 1000 300" preserveAspectRatio="none" style="height:300px"></svg>
+      <div class="lgnd"><span class="key"><i style="background:var(--blue)"></i>
+          <span id="monthLegend">Hours booked per month</span></span>
+        <span class="key" id="priorKey" style="display:none"><i style="background:#dfe6ef"></i>
+          Same month, previous year (left of each pair)</span></div>
+      <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line)">
+        <svg id="cumChart" viewBox="0 0 1000 150" preserveAspectRatio="none" style="height:150px"></svg>
+        <div class="lgnd"><i style="background:var(--red);height:2px;width:22px"></i>
+          Running total since the first booking</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HEATMAP -->
+  <section id="heat">
+    <h2>Instrument use <em>by month</em></h2>
+    <p class="lede" id="heatLede"></p>
+    <div class="card"><div id="heatWrap"></div>
+      <div class="lgnd" id="heatLegend"></div>
+    </div>
+  </section>
+
+  <!-- LABS + TYPE -->
+  <section id="labs">
+    <h2>Shared facility <em>users</em></h2>
+    <p class="lede">Hours grouped by the lab the booking was made for, and by what the booking was:
+      research, teaching and training, or maintenance.</p>
+    <div class="grid2">
+      <div class="card"><div class="chip" style="margin-bottom:16px">By research group</div>
+        <div id="labBar" style="display:flex;height:34px;border-radius:999px;overflow:hidden"></div>
+        <div class="rows" id="labRows" style="margin-top:18px"></div></div>
+      <div class="card"><div class="chip" style="margin-bottom:16px">By session type</div>
+        <div id="typeBar" style="display:flex;height:34px;border-radius:999px;overflow:hidden"></div>
+        <div class="rows" id="typeRows" style="margin-top:18px"></div></div>
+    </div>
+  </section>
+
+  <!-- PEOPLE -->
+  <section id="people">
+    <h2>At <em>the bench</em></h2>
+    <p class="lede">People who booked time, by hours.</p>
+    <div class="card"><div style="overflow-x:auto"><table id="peopleTable"></table></div>
+      <div id="peopleMore" style="margin-top:14px"></div></div>
+  </section>
+
+  <!-- WHEN -->
+  <section id="when">
+    <h2>When the floor <em>is busy</em></h2>
+    <p class="lede">Sessions counted by the day and the hour they start on.</p>
+    <div class="grid2">
+      <div class="card"><div class="chip" style="margin-bottom:16px">By weekday</div>
+        <svg id="wdChart" viewBox="0 0 480 220" style="height:220px"></svg></div>
+      <div class="card"><div class="chip" style="margin-bottom:16px">By start hour</div>
+        <svg id="hrChart" viewBox="0 0 480 220" style="height:220px"></svg>
+        <div class="lgnd" id="hourNote" style="text-transform:none;letter-spacing:0"></div></div>
+    </div>
+  </section>
+
+  <!-- SUPERLATIVES -->
+  <section id="fun">
+    <h2>Odds &amp; <em>ends</em></h2>
+    <p class="lede">The same floor, from the side.</p>
+    <div class="stick" id="sticks"></div>
+  </section>
+
+  <!-- CITE -->
+  <section id="linked">
+    <h2>How to cite <em>this facility</em></h2>
+    <div class="card light" id="citeCard"></div>
+  </section>
+
+  <!-- GRANTS -->
+  <section id="grants">
+    <h2>Grants and <em>scholarly activities</em></h2>
+    <div class="card" id="grantCard"></div>
+  </section>
+
+  <footer id="foot"></footer>
+</main>
+
+<div class="tip" id="tip"></div>
+
+<script src="data/usage_data.js"></script>
+<script>
+(function(){
+"use strict";
+var D = window.USAGE_DATA;
+if(!D){document.body.innerHTML='<div class="wrap" style="padding:60px 28px"><h2>No data file</h2>'+
+  '<p class="lede">data/usage_data.js is missing. Rebuild it with<br><code>python3 build_dashboard_data.py</code></p></div>';return;}
+
+// one blue, one red, one green, then neutrals for the long tail. Validated on
+// white: worst colour-vision pair dE 8.3, every mark over 3:1 against the page.
+var BLUE="#257de0", RED="#ec4647", GREEN="#008a17";
+var INK="#111111", MUTED="#8a8a8a";
+var CATCOL=[BLUE,RED,GREEN,"#b9bec6","#d7dade","#e9ebee","#f2f3f5"];
+// research / teaching / everything that is not use
+var TYPECOL={"Research":BLUE,"Education":GREEN,"Training":GREEN,
+             "Maintenance":RED,"Troubleshooting":RED};
+var scope = (D.meta.scope_order.indexOf("last12")>=0) ? "last12"
+          : D.meta.scope_order[D.meta.scope_order.length-1];
+var metric = "hours";
+var selectedInst = null;
+var showAllPeople = false;
+var S = function(){ return D.scopes[scope]; };
+
+var fmt = function(n,d){ d = d===undefined?0:d;
+  return Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); };
+var monLab = function(k){ var p=k.split("-");
+  return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+p[1]-1]+" "+p[0].slice(2); };
+var longDate = function(d){ var x=new Date(d+"T12:00:00");
+  return x.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}); };
+var dateLab = function(s){ var d=new Date(s+"T12:00:00");
+  return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"}); };
+/* people are always shown as first name + initial */
+var shortName = function(n){
+  var p=String(n||"").split(" "); return p.length<2?n:p[0]+" "+p[p.length-1][0]+"."; };
+var esc = function(s){ return String(s).replace(/[&<>"]/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };
+var el = function(id){ return document.getElementById(id); };
+
+/* ---------------- tooltip ---------------- */
+var tip = el("tip");
+function bindTip(node, html){
+  node.addEventListener("mouseenter", function(){ tip.innerHTML=html; tip.style.display="block"; });
+  node.addEventListener("mousemove", function(e){
+    tip.style.left = Math.min(e.clientX+14, window.innerWidth-260)+"px";
+    tip.style.top  = (e.clientY+18)+"px"; });
+  node.addEventListener("mouseleave", function(){ tip.style.display="none"; });
+}
+
+/* ---------------- tabs ---------------- */
+function drawTabs(){
+  el("tabs").innerHTML = D.meta.scope_order.map(function(k){
+    return '<button data-scope="'+k+'" class="'+(k===scope?"on":"")+'">'+
+      (k==="all"?"All time":(k==="last12"?"Last 12 months":k))+'</button>'; }).join("");
+  Array.prototype.forEach.call(el("tabs").children, function(b){
+    b.onclick = function(){ scope=b.dataset.scope; selectedInst=null; render(); }; });
+}
+
+/* ---------------- hero ---------------- */
+function countUp(node, to, dur){
+  var t0=null, from=0;
+  function step(ts){ if(!t0)t0=ts; var p=Math.min((ts-t0)/dur,1);
+    var e=1-Math.pow(1-p,3);
+    node.textContent = fmt(Math.round(from+(to-from)*e));
+    if(p<1) requestAnimationFrame(step); }
+  requestAnimationFrame(step);
+}
+function drawHero(){
+  var s=S(), t=s.totals;
+  el("heroKicker").textContent = s.label==="All time"
+    ? "Booked instrument time · all records" : "Booked instrument time · "+s.label;
+  countUp(el("heroHours"), Math.round(t.hours), 900);
+  var research = (s.by_type.filter(function(x){return x.type==="Research";})[0]||{hours:0}).hours;
+  el("heroSub").innerHTML =
+    "across <b>"+fmt(t.sessions)+" bookings</b> on <b>"+t.instruments+" instruments</b> by <b>"+
+    t.people+" people</b> in "+t.groups+" research groups. That is <b>"+fmt(t.days_equivalent)+
+    " days</b> of instrument time, <b>"+fmt(research)+" h</b> of it research."+
+    '<span class="heroWhen">From '+longDate(s.start)+" to "+longDate(s.end)+"."+
+    "<br>This site is updated roughly every two weeks.</span>";
+  var H=s.highlights;
+  var stats=[
+    [fmt(t.sessions), "bookings"],
+    [t.instruments, "instruments"],
+    [t.people, "people"],
+    [fmt(t.avg_session_hours,1)+" h", "average booking"],
+    [H.busiest_month? monLab(H.busiest_month.month):"—", "busiest month"],
+    [H.days_with_bookings+"/"+H.calendar_span_days, "days with bookings"]
+  ];
+  el("strip").innerHTML = stats.map(function(x){
+    return '<div class="stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>'; }).join("");
+}
+
+/* ---------------- instrument leaderboard ---------------- */
+function drawInstruments(){
+  var list=S().instruments, max=list.length?list[0].hours:1;
+  el("instRows").innerHTML = list.map(function(i){
+    var open = i.name===selectedInst;
+    /* an open instrument and its detail are one tinted box, so it reads as expanded */
+    return (open? '<div class="rwOpen">' : '')+
+      '<button class="rw'+(open?" sel":"")+'" data-i="'+esc(i.name)+
+      '" aria-expanded="'+open+'">'+
+      '<span class="nm">'+esc(i.name)+'</span>'+
+      '<span class="track"><span class="bar" style="width:'+(100*i.hours/max).toFixed(1)+
+        '%;background:'+BLUE+'"></span></span>'+
+      '<span class="vl">'+fmt(i.hours)+' h<small>'+fmt(i.sessions)+' bookings · '+
+        i.share_pct+'%</small></span></button>'+
+      (open? '<div class="detail on" id="instDetail"></div></div>' : ''); }).join("");
+  Array.prototype.forEach.call(el("instRows").querySelectorAll(".rw"), function(b){
+    b.onclick=function(){ selectedInst = (selectedInst===b.dataset.i)?null:b.dataset.i;
+      drawInstruments(); }; });
+  drawDetail();
+}
+
+function instMeta(name){
+  return (D.instruments_meta.filter(function(m){return m.name===name;})[0])||{aliases:[]};
+}
+function linkedFor(name){
+  var L=(D.links&&D.links.instruments)||{}; return L[name]||{};
+}
+function facility(){ return (D.links&&D.links.facility)||{}; }
+function grantBook(){ return (D.links&&D.links.grants)||{}; }
+function grantsFor(name){
+  var e=linkedFor(name), book=grantBook();
+  return ((e.funded_by)||[]).map(function(k){
+    var g=book[k]; return g? {key:k, g:g} : null; }).filter(Boolean);
+}
+/* who the award belongs to, for display: the awardee, and the PD/PI when both are known */
+function holderOf(g){
+  if(!g.attribution_confirmed) return "awardee not confirmed";
+  var who=g.held_by||"", pi=g.pi||"";
+  if(who && pi) return who+" \u00b7 PD/PI "+pi;
+  return who || (pi? "PI "+pi : "");
+}
+function grantLabel(g){
+  /* an award is known by its number; internal money is known by its name */
+  if(!g.number && !g.mechanism) return g.label || g.agency || "funding";
+  var bits=[g.agency, g.mechanism].filter(Boolean).join(" ");
+  return (g.number? (bits? bits+" "+g.number : g.number) : (bits||g.label||"grant"));
+}
+/* The acknowledgement a paper should carry: the facility, its RRID, any award that
+   paid for the instrument (verbatim when the award specifies its own wording), and
+   the funder's disclaimer. Assembled only from links.json. */
+function ackText(instName){
+  var f=facility(), e=instName? linkedFor(instName):{};
+  var rrid=(e.rrid||f.rrid||"").trim();
+  var gs=instName? grantsFor(instName):[];
+  var tmpl=f.acknowledgement||
+    "Instrument time was provided by the {facility}{rrid_clause} at {institution}.{grant_clause}";
+  var awards=[], disclaimers=[];
+  gs.forEach(function(x){
+    var g=x.g;
+    if(g.acknowledge_as){ awards.push(g.acknowledge_as.trim()); }
+    else {
+      var holder = g.attribution_confirmed? (g.held_by || g.pi || "") : "";
+      awards.push("The "+(instName||"instrument")+" was funded by "+grantLabel(g)+
+        (holder? " to "+holder : "")+".");
+    }
+    if(g.disclaimer && disclaimers.indexOf(g.disclaimer.trim())<0)
+      disclaimers.push(g.disclaimer.trim());
+  });
+  return tmpl
+    .replace("{facility}", f.name||"shared instrument facility")
+    .replace("{institution}", f.institution||"")
+    .replace("{rrid_clause}", rrid? " ("+rrid+")" : "")
+    .replace("{grant_clause}", awards.length? " "+awards.join(" ") : "")
+    .concat(disclaimers.length? " "+disclaimers.join(" ") : "")
+    .replace(/\s+/g," ").trim();
+}
+function copyBox(id, text, hint){
+  return '<div class="copybox"><div class="copyhead"><span class="chip">'+esc(hint)+'</span>'+
+    '<button class="toggle" data-copy="'+id+'">Copy</button></div>'+
+    '<p id="'+id+'" class="copytext">'+esc(text)+'</p></div>';
+}
+function wireCopy(root){
+  Array.prototype.forEach.call(root.querySelectorAll("[data-copy]"), function(b){
+    b.onclick=function(){
+      var t=el(b.dataset.copy).textContent;
+      if(navigator.clipboard) navigator.clipboard.writeText(t);
+      var was=b.textContent; b.textContent="Copied"; b.classList.add("on");
+      setTimeout(function(){ b.textContent=was; b.classList.remove("on"); },1400);
+    };
+  });
+}
+function drawDetail(){
+  var box=el("instDetail");
+  if(!box || !selectedInst) return;
+  var i=S().instruments.filter(function(x){return x.name===selectedInst;})[0];
+  if(!i) return;
+  var m=instMeta(i.name), lk=linkedFor(i.name);
+  var months=S().months.map(function(m){return m.month;});
+  var vals=months.map(function(k){ return i.by_month[k]||0; });
+  var mx=Math.max.apply(null,vals.concat([1]));
+  /* booked hours by month, full width, with the axis actually labelled */
+  var SW2=1000, SH2=120, SB2=24, PH2=SH2-SB2-14;
+  var bw2=SW2/Math.max(months.length,1), pad2=Math.min(10,bw2*0.22);
+  var spark = '<div class="chip" style="margin-top:18px">Booked hours by month</div>'+
+    '<svg viewBox="0 0 '+SW2+' '+SH2+'" preserveAspectRatio="none" style="height:'+SH2+
+      'px;margin-top:8px">'+
+    months.map(function(k,n){
+      var h=Math.max(2, PH2*vals[n]/mx), x=n*bw2+pad2, w=bw2-2*pad2;
+      var lab = (months.length<=13 || n%2===0) ? monLab(k).replace(" ","\u2009") : "";
+      return '<rect x="'+x.toFixed(1)+'" y="'+(SH2-SB2-h).toFixed(1)+'" width="'+w.toFixed(1)+
+        '" height="'+h.toFixed(1)+'" rx="4" fill="'+BLUE+'"><title>'+monLab(k)+': '+
+        fmt(vals[n],1)+' h</title></rect>'+
+        (lab? '<text class="axt" x="'+(n*bw2+bw2/2).toFixed(1)+'" y="'+(SH2-7)+
+          '" text-anchor="middle">'+lab+'</text>' : '')+
+        (vals[n]>=mx? '<text class="axt" x="'+(n*bw2+bw2/2).toFixed(1)+'" y="'+
+          (SH2-SB2-h-5).toFixed(1)+'" text-anchor="middle" fill="'+INK+'">'+
+          fmt(vals[n])+' h</text>' : ''); }).join("")+
+    '</svg>';
+  var chips = [];
+  /* when it came into service says more than when it first appeared on the calendar,
+     so the calendar range only stands in where the arrival date is unknown */
+  if(lk.acquired) chips.push('<span class="chip">'+esc(lk.acquired)+'</span>');
+  else chips.push('<span class="chip">on the calendar '+(m.first_seen||"—")+
+    ' to '+(m.last_seen||"—")+'</span>');
+  if(i.top_user) chips.push('<span class="chip hi">top user: '+esc(shortName(i.top_user))+' · '+
+    fmt(i.top_user_hours)+' h ('+i.top_user_share_pct+'%)</span>');
+
+  function listBox(title, items, render){
+    if(!items||!items.length) return "";
+    return '<div class="linkbox"><div class="chip">'+title+'</div><ul>'+
+      items.map(render).join("")+'</ul></div>';
+  }
+  var pubs = listBox("Publications", lk.publications, function(p){
+    return '<li>'+esc(p.citation||"")+(p.doi?' <span class="mut">doi:'+esc(p.doi)+'</span>':"")+
+      (p.note?'<br><span class="mut">'+esc(p.note)+'</span>':"")+'</li>'; });
+  var talks = listBox("Presentations", lk.presentations, function(t){
+    return '<li><b>'+esc(t.title||"")+'</b>'+(t.kind?' <span class="mut">('+esc(t.kind)+')</span>':"")+
+      '<br><span class="mut">'+[t.presenter,t.meeting,t.where,t.date].filter(Boolean)
+        .map(esc).join(" \u00b7 ")+'</span></li>'; });
+  var gs = grantsFor(i.name);
+  var fundChips = gs.map(function(x){
+    return '<span class="chip'+(x.g.citable? " hi":"")+'">funded by '+esc(grantLabel(x.g))+
+      '</span>'; }).join("");
+  var rridChip = "";
+  /* funding is stated here; the wording to copy lives in one place, below */
+  var origin = lk.acquired_note? '<p class="empty" style="margin-top:14px">'+
+    esc(lk.acquired_note)+'</p>' : "";
+  var fundNote = gs.length? '<div class="linkbox"><div class="chip">Funding</div><ul class="plain">'+
+    gs.map(function(x){
+      var g=x.g;
+      return '<li><b>'+esc(grantLabel(g))+'</b>'+(g.title? ' \u2014 '+esc(g.title):'')+
+        '<br><span class="'+(g.citable? "warnline":"mut")+'">'+
+        esc(g.cite_note || (g.citable? "Work that used this instrument must cite this award."
+                                     : "No citation required."))+'</span>'+
+        (g.citable? ' <a href="#linked">How to cite \u2192</a>' : '')+'</li>'; }).join("")+
+    '</ul></div>' : "";
+
+  /* the row above is the heading, so the detail does not repeat the name */
+  box.innerHTML = '<div class="chips">'+fundChips+rridChip+chips.join("")+'</div>'+
+    '<div class="dgrid">'+
+      '<div class="stat"><b>'+fmt(i.hours)+'</b><span>hours booked</span></div>'+
+      '<div class="stat"><b>'+fmt(i.sessions)+'</b><span>bookings</span></div>'+
+      '<div class="stat"><b>'+fmt(i.avg_session_hours,1)+' h</b><span>average booking</span></div>'+
+      '<div class="stat"><b>'+i.users+'</b><span>people</span></div>'+
+      '<div class="stat"><b>'+i.share_pct+'%</b><span>of all booked hours</span></div>'+
+    '</div>'+origin+spark+fundNote+pubs+talks;
+  wireCopy(box);
+}
+
+/* ---------------- monthly chart ---------------- */
+/* two charts, not two y-scales: bars per month, running total below on its own axis */
+function drawMonths(){
+  var s=S(), ms=s.months, W=1000, H=300, L=54, R=14, T=16, B=44;
+  var iw=W-L-R, ih=H-T-B;
+  var prior = (scope!=="all") ? priorMonths(ms) : null;
+  var vals=ms.map(function(m){return m[metric];});
+  if(prior) vals=vals.concat(prior.map(function(p){return p? p[metric]:0;}));
+  var mx=Math.max.apply(null,vals.concat([1]))*1.08;
+  var bw=iw/Math.max(ms.length,1), pad=Math.max(1,Math.min(6,bw*0.16));
+  var out="";
+  for(var g=0;g<=4;g++){ var y=T+ih-ih*g/4;
+    out+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'"/>'+
+      '<text class="axt" x="'+(L-9)+'" y="'+(y+4)+'" text-anchor="end">'+
+      fmt(Math.round(mx*g/4))+'</text>'; }
+  ms.forEach(function(m,n){
+    var h=ih*m[metric]/mx, x=L+n*bw+pad, y=T+ih-h, w=bw-2*pad;
+    if(prior){
+      /* a pair that meets on the month's centre line: last year left, this year right.
+         every bar is half width whether or not last year has a partner, so the widths
+         stay comparable down the whole chart */
+      var mid=L+n*bw+bw/2, half=w/2;
+      if(prior[n]){
+        var ph=ih*prior[n][metric]/mx;
+        out+='<rect x="'+(mid-half).toFixed(1)+'" y="'+(T+ih-ph).toFixed(1)+'" width="'+
+          half.toFixed(1)+'" height="'+Math.max(ph,0).toFixed(1)+'" rx="3" fill="#dfe6ef"/>';
+      }
+      x = mid; w = half;
+    }
+    out+='<rect class="mbar" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+
+      '" height="'+Math.max(h,0).toFixed(1)+'" rx="3" fill="'+BLUE+'" data-m="'+m.month+'"/>';
+    if(ms.length<=14 || n%2===0)
+      out+='<text class="axt" x="'+(L+n*bw+bw/2)+'" y="'+(T+ih+20)+'" text-anchor="middle">'+
+        monLab(m.month).replace(" ","\u2009")+'</text>';
+  });
+  el("monthLegend").textContent = (metric==="hours"? "Hours booked per month":"Bookings per month");
+  el("priorKey").style.display = prior && prior.some(Boolean) ? "inline-flex" : "none";
+  var svg=el("monthChart"); svg.innerHTML=out;
+  Array.prototype.forEach.call(svg.querySelectorAll(".mbar"), function(r){
+    var n=ms.map(function(x){return x.month;}).indexOf(r.dataset.m), m=ms[n];
+    var all=monthAcrossYears(m.month);
+    var name=new Date(m.month+"-01T12:00:00").toLocaleDateString("en-US",{month:"long"});
+    var rows=all.map(function(x){
+      var on = x.month===m.month;
+      return "<span style='opacity:"+(on?1:.7)+"'>"+(on?"<b>":"")+x.month.slice(0,4)+": "+
+        fmt(x[metric], metric==="hours"?1:0)+(metric==="hours"?" h":" bookings")+
+        (on?"</b>":"")+"</span>"; }).join("<br>");
+    bindTip(r, "<b>"+name+"</b><br>"+fmt(m.hours,1)+" h \u00b7 "+fmt(m.sessions)+" bookings"+
+      (all.length>1? "<br><span style='font-size:11px;letter-spacing:.06em;opacity:.6'>"+
+        name.toUpperCase()+" BY YEAR</span><br>"+rows : ""));
+  });
+
+  // running total, own chart, own scale
+  var cum=[], run=0;
+  ms.forEach(function(m){ run+=m[metric]; cum.push(run); });
+  var H2=150, T2=14, B2=26, ih2=H2-T2-B2, cmx=Math.max(run,1)*1.05;
+  var out2="";
+  for(var g2=0;g2<=2;g2++){ var y2=T2+ih2-ih2*g2/2;
+    out2+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y2+'" y2="'+y2+'"/>'+
+      '<text class="axt" x="'+(L-9)+'" y="'+(y2+4)+'" text-anchor="end">'+
+      fmt(Math.round(cmx*g2/2))+'</text>'; }
+  var pts=cum.map(function(v,n){ return (L+n*bw+bw/2).toFixed(1)+","+(T2+ih2-ih2*v/cmx).toFixed(1); });
+  out2+='<polyline class="cum" points="'+pts.join(" ")+'"/>';
+  var lastX=L+(ms.length-1)*bw+bw/2, lastY=T2+ih2-ih2*run/cmx;
+  out2+='<circle cx="'+lastX.toFixed(1)+'" cy="'+lastY.toFixed(1)+'" r="4" fill="'+RED+
+    '" stroke="#fff" stroke-width="2"/>'+
+    '<text class="axt" x="'+(lastX-8)+'" y="'+(lastY-9)+'" text-anchor="end" fill="'+RED+'">'+
+    fmt(Math.round(run))+(metric==="hours"?" h total":" bookings total")+'</text>';
+  el("cumChart").innerHTML=out2;
+
+  var busiest=s.highlights.busiest_month;
+}
+
+/* every year's version of one calendar month, for the tooltip */
+function monthAcrossYears(key){
+  var mm=key.slice(5), out=[];
+  D.meta.scope_order.forEach(function(k){
+    if(k==="all"||k==="last12") return;
+    (D.scopes[k].months||[]).forEach(function(m){
+      if(m.month.slice(5)===mm) out.push(m); });
+  });
+  return out.sort(function(a,b){ return a.month<b.month? -1:1; });
+}
+
+/* last year's same months, as a ghost bar behind this year's */
+function priorMonths(ms){
+  var prev = D.scopes[String(parseInt(ms[0].month.slice(0,4),10)-1)];
+  if(!prev) return null;
+  var by={};
+  prev.months.forEach(function(m){ by[m.month.slice(5)]=m; });
+  return ms.map(function(m){ return by[m.month.slice(5)]||null; });
+}
+
+/* ---------------- heatmap ---------------- */
+function heatColor(t){ // 0..1 -> pale blue -> deep blue (one hue, light to dark)
+  var stops=[[226,238,252],[132,185,243],[37,125,224],[15,74,150]];
+  var p=t*(stops.length-1), i=Math.min(Math.floor(p),stops.length-2), f=p-i;
+  var a=stops[i], b=stops[i+1];
+  return "rgb("+a.map(function(v,n){return Math.round(v+(b[n]-v)*f);}).join(",")+")";
+}
+function drawHeat(){
+  var s=S(), ms=s.months.map(function(m){return m.month;});
+  var insts=s.instruments;
+  var prev = D.scopes[String(parseInt(ms[0].slice(0,4),10)-1)];
+  var prevBy = {};
+  if(prev && scope!=="all")
+    prev.instruments.forEach(function(i){
+      prevBy[i.name]=ms.reduce(function(a,m){ return a+(i.by_month[(parseInt(m.slice(0,4),10)-1)+m.slice(4)]||0); },0); });
+  var showDelta = prev && scope!=="all";
+
+  var cw=Math.max(26, Math.min(70, 820/Math.max(ms.length,1))), ch=28;
+  var LW=190, TH=62, DW=showDelta? 86:0;      // TH leaves room for the upright month labels
+  var W=LW+cw*ms.length+DW+10, H=TH+ch*insts.length+8;
+  var mx=0; insts.forEach(function(i){ ms.forEach(function(m){ mx=Math.max(mx, i.by_month[m]||0); }); });
+  var out='<svg viewBox="0 0 '+W+' '+H+'" class="heat" style="height:'+H+'px;min-width:'+W+'px">';
+  ms.forEach(function(m,n){
+    var cx=LW+n*cw+cw/2, cy=TH-10;
+    out+='<text x="'+cx+'" y="'+cy+'" fill="'+MUTED+'" text-anchor="start" '+
+      'transform="rotate(-90 '+cx+' '+cy+')">'+monLab(m)+'</text>'; });
+  if(showDelta)
+    out+='<text x="'+(LW+cw*ms.length+DW/2)+'" y="'+(TH-10)+'" fill="'+MUTED+
+      '" text-anchor="middle" style="font-size:10px">vs '+(parseInt(ms[0].slice(0,4),10)-1)+'</text>';
+  insts.forEach(function(i,r){
+    out+='<text x="'+(LW-10)+'" y="'+(TH+r*ch+17)+'" fill="'+INK+
+      '" text-anchor="end">'+esc(i.name)+'</text>';
+    ms.forEach(function(m,n){ var v=i.by_month[m]||0;
+      var t=mx? Math.pow(v/mx, 0.62):0;
+      out+='<rect class="cell" x="'+(LW+n*cw)+'" y="'+(TH+r*ch)+'" width="'+cw+'" height="'+ch+
+        '" rx="4" fill="'+(v? heatColor(t):"#f7f7f8")+'"><title>'+esc(i.name)+" \u00b7 "+
+        monLab(m)+": "+fmt(v,1)+" h</title></rect>"; });
+    if(showDelta){
+      var was=prevBy[i.name]||0, now=i.hours;
+      var txt = was? ((now>=was?"+":"")+Math.round(100*(now-was)/was)+"%") : "new";
+      out+='<text x="'+(LW+cw*ms.length+DW/2)+'" y="'+(TH+r*ch+18)+'" text-anchor="middle" '+
+        'fill="'+(was && now<was? RED : (was? GREEN : MUTED))+'" style="font-weight:700">'+txt+
+        '</text><title>'+esc(i.name)+': '+fmt(now,1)+' h this year, '+fmt(was,1)+' h last year</title>';
+    }
+  });
+  out+='</svg>';
+  el("heatWrap").innerHTML='<div style="overflow-x:auto">'+out+'</div>';
+  var steps=[0,.25,.5,.75,1].map(function(t){
+    return '<i style="background:'+heatColor(t)+'"></i>'; }).join("");
+  el("heatLegend").innerHTML = '0 h '+steps+' '+fmt(mx)+' h in a month';
+  var what = (scope==="all")? "" : (scope==="last12"? "the last 12 months" : scope);
+  el("heatLede").innerHTML = "Booked hours per instrument per month"+
+    (scope==="all"? " since records began \u2014 scroll sideways for the full span."
+     : showDelta? " across "+what+", with each instrument's total against the same months a "+
+                  "year earlier at the right."
+     : " across "+what+".")+
+    " Pale is quiet, deep blue is heavy use.";
+}
+
+/* ---------------- labs + types ---------------- */
+function segBar(target, rowsTarget, items, keyName, total, colFor){
+  var col = colFor || function(x,n){ return CATCOL[Math.min(n,CATCOL.length-1)]; };
+  el(target).innerHTML = items.map(function(x,n){
+    return '<span style="width:'+(100*x.hours/total).toFixed(2)+
+      '%;background:'+col(x,n)+';box-shadow:2px 0 0 #fff"></span>'; }).join("");
+  var mx=items.length?items[0].hours:1;
+  el(rowsTarget).innerHTML = items.map(function(x,n){
+    return '<div class="rw" style="cursor:default">'+
+      '<span class="nm" style="font-size:17px">'+esc(x[keyName])+'</span>'+
+      '<span class="track"><span class="bar" style="width:'+(100*x.hours/mx).toFixed(1)+
+        '%;background:'+col(x,n)+'"></span></span>'+
+      '<span class="vl">'+fmt(x.hours)+' h<small>'+fmt(x.sessions)+' bookings'+
+        (x.people!==undefined?' · '+x.people+' people':'')+' · '+
+        (100*x.hours/total).toFixed(1)+'%</small></span></div>'; }).join("");
+}
+function drawLabs(){
+  var s=S(), t=s.totals.hours;
+  segBar("labBar","labRows", s.labs, "name", t);
+  segBar("typeBar","typeRows", s.by_type, "type", t, function(x,n){
+    return TYPECOL[x.type] || CATCOL[Math.min(n,CATCOL.length-1)]; });
+}
+
+/* ---------------- people ---------------- */
+function drawPeople(){
+  var p=S().people, mx=p.length?p[0].hours:1;
+  var shown = showAllPeople? p : p.slice(0,10);
+  var row=function(x){
+    return '<tr><td style="font-weight:700">'+esc(shortName(x.name))+'</td>'+
+      '<td class="mut" style="text-align:left">'+esc(x.lab)+'</td>'+
+      '<td>'+fmt(x.hours)+'</td>'+
+      '<td style="width:34%"><span class="track" style="height:12px"><span class="bar" style="width:'+
+        (100*x.hours/mx).toFixed(1)+'%;background:'+BLUE+'"></span></span></td>'+
+      '<td>'+fmt(x.sessions)+'</td><td>'+x.instruments+'</td></tr>'; };
+  el("peopleTable").innerHTML =
+    '<thead><tr><th>Person</th><th>Group</th><th>Hours</th><th></th><th>Bookings</th>'+
+    '<th>Instruments</th></tr></thead><tbody>'+shown.map(row).join("")+'</tbody>';
+  var more=p.length-shown.length;
+  el("peopleMore").innerHTML = (p.length<=10) ? "" :
+    '<button class="toggle" id="morePeople">'+(showAllPeople?
+      "Show top 10 only" : "See all "+p.length+" users")+'</button>'+
+    (more? ' <span class="mut" style="font-size:13px">'+more+' more</span>':'');
+  if(el("morePeople")) el("morePeople").onclick=function(){
+    showAllPeople=!showAllPeople; drawPeople(); };
+}
+
+/* ---------------- when ---------------- */
+function barChart(id, labels, values, color){
+  var colAt = (typeof color==="function")? color : function(){ return color; };
+  var W=480,H=220,L=34,R=6,T=10,B=28, iw=W-L-R, ih=H-T-B;
+  var mx=Math.max.apply(null,values.concat([1]));
+  var bw=iw/values.length, pad=Math.min(5,bw*0.16), out="";
+  for(var g=0;g<=3;g++){ var y=T+ih-ih*g/3;
+    out+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'"/>'+
+      '<text class="axt" x="'+(L-7)+'" y="'+(y+4)+'" text-anchor="end">'+Math.round(mx*g/3)+'</text>'; }
+  values.forEach(function(v,n){ var h=ih*v/mx;
+    out+='<rect x="'+(L+n*bw+pad).toFixed(1)+'" y="'+(T+ih-h).toFixed(1)+'" width="'+(bw-2*pad).toFixed(1)+
+      '" height="'+h.toFixed(1)+'" rx="4" fill="'+colAt(n)+'"><title>'+labels[n]+': '+v+' bookings</title></rect>'+
+      '<text class="axt" x="'+(L+n*bw+bw/2).toFixed(1)+'" y="'+(T+ih+17)+'" text-anchor="middle">'+
+      labels[n]+'</text>'; });
+  el(id).innerHTML=out;
+}
+/* a day's colour: first light, midday, dusk - the bars read as the sun crossing */
+function hourColor(h){
+  var stops=[[4,"#2f4b7c"],[6,"#d98a3d"],[8,"#f0b357"],[11,"#5aa0e8"],[14,"#2f7fe0"],
+             [17,"#f0a94e"],[19,"#d4703c"],[21,"#39507f"]];
+  if(h<=stops[0][0]) return stops[0][1];
+  if(h>=stops[stops.length-1][0]) return stops[stops.length-1][1];
+  for(var i=0;i<stops.length-1;i++){
+    if(h>=stops[i][0] && h<=stops[i+1][0]){
+      var f=(h-stops[i][0])/(stops[i+1][0]-stops[i][0]);
+      var a=stops[i][1], b=stops[i+1][1], mix=function(j){
+        var x=parseInt(a.substr(1+2*j,2),16), y=parseInt(b.substr(1+2*j,2),16);
+        return Math.round(x+(y-x)*f); };
+      return "rgb("+mix(0)+","+mix(1)+","+mix(2)+")";
+    }
+  }
+  return BLUE;
+}
+function drawWhen(){
+  var s=S(), wd=s.weekday_sessions;
+  var order=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  barChart("wdChart", order, order.map(function(d){return wd[d]||0;}),
+           function(n){ return n>=5? RED : BLUE; });
+  var FROM=3, TO=21;                       // the hours the floor is really used
+  var hrs=s.start_hour_sessions.slice(FROM, TO+1);
+  var hidden=s.start_hour_sessions.reduce(function(a,v,h){
+    return a + ((h<FROM||h>TO)? v : 0); },0);
+  barChart("hrChart", hrs.map(function(_,n){ var h=n+FROM; return h%3===0? h : ""; }), hrs,
+           function(n){ return hourColor(n+FROM); });
+  el("hourNote").textContent = FROM+":00 to "+TO+":00" +
+    (hidden? " \u00b7 "+hidden+" booking"+(hidden===1?"":"s")+" started outside these hours" : "");
+}
+
+/* ---------------- superlatives ---------------- */
+function drawSticks(){
+  var H=S().highlights, s=S(), out=[];
+  function add(cls,r,head,big,txt){ out.push('<div class="sk '+cls+'" style="--r:'+r+'deg">'+
+    '<h4>'+head+'</h4><b>'+big+'</b><p>'+txt+'</p></div>'); }
+  if(H.longest_session) add("a","-1.2","Longest single booking", fmt(H.longest_session.hours)+" h",
+    esc(H.longest_session.instrument)+", "+esc(shortName(H.longest_session.user))+", starting "+
+    H.longest_session.start+".");
+  add("b","1","Shakers, combined", fmt(H.shaker_hours)+" h",
+    "about "+fmt(H.shaker_days_equivalent)+" days of non-stop shaking. Full-growth runs don't sleep.");
+  if(H.longest_streak && H.longest_streak.days) add("c","-.8","Longest unbroken streak",
+    H.longest_streak.days+" days", "in a row with something booked, ending "+
+    dateLab(H.longest_streak.ending)+".");
+  if(H.busiest_day) add("d",".9","Busiest single day", fmt(H.busiest_day.hours)+" h",
+    dateLab(H.busiest_day.date)+" — "+H.busiest_day.sessions+" bookings in one day.");
+  add("a",".6","Bookings through midnight", fmt(H.overnight_sessions),
+    "runs that crossed into the next day. Plus "+fmt(H.weekend_sessions)+" weekend bookings.");
+  add("c","-1","Favourite start time", (H.top_start_hour!==null? (H.top_start_hour+":00"):"—"),
+    fmt(H.top_start_hour_sessions)+" bookings start then. Busiest weekday: "+(H.busiest_weekday||"—")+".");
+  add("b","-.5","Autoclave runs", fmt(H.autoclave_runs),
+    "across the two autoclaves — the quiet backbone of everything else.");
+  var top=s.instruments[0];
+  if(top) add("d","1.1","Hardest worked instrument", fmt(top.hours)+" h",
+    esc(top.name)+" — "+top.share_pct+"% of all booked hours, "+fmt(top.sessions)+" bookings, "+
+    top.users+" people.");
+  el("sticks").innerHTML=out.join("");
+}
+
+/* ---------------- linked records ---------------- */
+function drawLinks(){
+  var L=(D.links&&D.links.instruments)||{}, book=grantBook(), f=facility();
+  var names=Object.keys(L).filter(function(k){return k.charAt(0)!=="_";});
+  var gkeys=Object.keys(book).filter(function(k){return k.charAt(0)!=="_";});
+  var rrid=(f.rrid||"").trim();
+
+  /* --- how to cite --- */
+  var citable = gkeys.filter(function(k){ return book[k].citable; });
+  el("citeCard").innerHTML =
+    '<p class="empty" style="margin-bottom:12px"><b>Any work that used this facility:</b></p>'+
+    copyBox("ack-facility", ackText(null), "Acknowledgement")+
+    (rrid? '<p class="empty" style="margin-top:12px">RRID <b>'+esc(rrid)+'</b>'+
+      (f.registered_name? ', registered as \u201c'+esc(f.registered_name)+'\u201d':'')+
+      '. Quote it as written, including the <code>RRID:</code> prefix.</p>' : "")+
+    citable.map(function(k,n){
+      var g=book[k], on=names.filter(function(x){
+        return (((L[x].funded_by)||[]).indexOf(k)>=0); });
+      return '<div style="margin-top:24px;padding-top:18px;border-top:1px solid var(--line)">'+
+        '<p class="empty" style="margin-bottom:12px"><b>Work that used '+
+        (on.length? on.map(esc).join(" or ") : "an instrument from this award")+
+        '</b> must also carry this:</p>'+
+        copyBox("ack-grant-"+n, [g.acknowledge_as, g.disclaimer].filter(Boolean).join(" "),
+          grantLabel(g))+'</div>'; }).join("");
+  wireCopy(el("citeCard"));
+
+  /* --- grants and presentations --- */
+  var pubs=[], talks=[], other=[];
+  names.forEach(function(k){
+    ((L[k].publications)||[]).forEach(function(x){ pubs.push([k,x]); });
+    ((L[k].presentations)||[]).forEach(function(x){ talks.push([k,x]); });
+    ((L[k].other)||[]).forEach(function(x){ other.push([k,x]); });
+  });
+  var awardKeys = gkeys.filter(function(k){ return book[k].citable !== false; });
+  var grants = awardKeys.length? '<div class="chip">Awards</div><ul class="plain">'+
+    awardKeys.map(function(k){
+      var g=book[k], on=names.filter(function(n){
+        return (((L[n].funded_by)||[]).indexOf(k)>=0); });
+      return '<li><b>'+esc(grantLabel(g))+'</b>'+(g.title?' \u2014 '+esc(g.title):"")+
+        '<br><span class="mut">'+[holderOf(g),
+          (g.start||"")+(g.end?" to "+g.end:""),
+          on.length? ("instruments: "+on.join(", ")) : ""]
+          .filter(Boolean).map(esc).join(" \u00b7 ")+'</span></li>'; }).join("")+'</ul>' : "";
+  var list=function(title, rows, render){
+    if(!rows.length) return "";
+    return '<div class="chip" style="margin-top:20px">'+title+'</div><ul class="plain">'+
+      rows.map(render).join("")+'</ul>'; };
+  var pubList = list("Publications", pubs, function(x){
+    return '<li>'+esc(x[1].citation||"")+(x[1].doi?' <span class="mut">doi:'+esc(x[1].doi)+
+      '</span>':"")+'<br><span class="mut">'+esc(x[0])+'</span></li>'; });
+  var talkList = list("Presentations", talks, function(x){
+    return '<li><b>'+esc(x[1].title||"")+'</b><br><span class="mut">'+
+      [x[1].presenter,x[1].meeting,x[1].date,x[0]].filter(Boolean).map(esc).join(" \u00b7 ")+
+      '</span></li>'; });
+  var otherList = list("Other outputs", other, function(x){
+    return '<li><b>'+esc(x[1].title||x[1].citation||"")+'</b>'+
+      (x[1].kind? ' <span class="mut">('+esc(x[1].kind)+')</span>':'')+
+      '<br><span class="mut">'+[x[1].who,x[1].where,x[1].date,x[0]].filter(Boolean)
+        .map(esc).join(" \u00b7 ")+'</span></li>'; });
+  el("grantCard").innerHTML = grants + pubList + talkList + otherList +
+    ((pubs.length||talks.length||other.length)? "" :
+      '<p class="empty" style="margin-top:16px">No papers, talks or other work recorded yet.</p>');
+}
+
+/* ---------------- footer ---------------- */
+function drawMasthead(){
+  var f=facility();
+  if(f.name){
+    var lead="Savannah Biochemistry";
+    el("siteTitle").innerHTML = (f.name.indexOf(lead)===0)
+      ? '<em>'+esc(lead)+'</em>'+esc(f.name.slice(lead.length))
+      : esc(f.name);
+  }
+  el("siteBlurb").textContent = f.description || "";
+  el("siteBlurb").style.display = f.description? "" : "none";
+}
+
+function drawFoot(){
+  var f=facility();
+  el("foot").innerHTML =
+    "<b>"+esc(f.name||"")+"</b>"+(f.institution? " \u00b7 "+esc(f.institution):"")+
+    ((f.rrid||"").trim()? " \u00b7 "+esc(f.rrid):"")+
+"";
+}
+
+/* ---------------- section menu ---------------- */
+var SECTIONS=[["instruments","Instruments"],["months","Monthly trends"],
+  ["heat","By month"],["labs","Groups"],["people","People"],["when","When"],
+  ["fun","Odds & ends"],["linked","How to cite"],["grants","Grants & activity"]];
+function drawNav(){
+  el("secnav").innerHTML = SECTIONS.filter(function(x){ return el(x[0]); })
+    .map(function(x){ return '<a href="#'+x[0]+'" data-s="'+x[0]+'">'+esc(x[1])+'</a>'; }).join("");
+}
+function markNav(){
+  var top=window.scrollY+140, cur=null;
+  SECTIONS.forEach(function(x){ var n=el(x[0]);
+    if(n && n.offsetTop<=top) cur=x[0]; });
+  Array.prototype.forEach.call(el("secnav").children, function(a){
+    a.classList.toggle("on", a.dataset.s===cur); });
+}
+
+/* ---------------- render ---------------- */
+function render(){
+  drawTabs(); drawHero(); drawInstruments(); drawMonths(); drawHeat();
+  drawLabs(); drawPeople(); drawWhen(); drawSticks(); drawLinks(); drawFoot();
+  drawMasthead(); drawNav(); markNav();
+}
+Array.prototype.forEach.call(document.querySelectorAll("[data-metric]"), function(b){
+  b.onclick=function(){ metric=b.dataset.metric;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-metric]"),function(x){
+      x.classList.toggle("on", x===b); });
+    drawMonths(); };
+});
+render();
+window.addEventListener("scroll", markNav, {passive:true});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+# This repository is the published website and nothing else.
+#
+# The page loads exactly three files: index.html, style.css and data/usage_data.js,
+# and that data file carries people as first name + initial only.
+#
+# Everything below stays on the lab machine. It is the toolchain and the working
+# record, and several of these files list people by full name — which is fine on a
+# lab laptop and not fine in a public repository.
+
+# the booking record: every individual booking, with full names
+data/sessions_current.csv
+data/usage_data.json
+
+# build and check tools, and the name-merge list they share
+build_dashboard_data.py
+verify_dashboard.py
+update_from_export.py
+build_stock_data.py
+pdf_to_text.swift
+name_map.json
+links.json
+
+# maintenance notes, which quote the name list
+MAINTENANCE.md
+
+# local noise
+.DS_Store
+__pycache__/
+*.pyc

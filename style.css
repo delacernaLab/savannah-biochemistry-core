@@ -1,0 +1,255 @@
+/* Shared by index.html and stockroom.html. One theme, one file. */
+:root{
+  /* surfaces and ink */
+  --bg:#ffffff; --ink:#111111; --ink2:#5b5b5b; --ink3:#8a8a8a;
+  --line:#e4e4e4; --line2:#f2f2f2; --panel:#fafafa;
+  /* data: one blue, one red, one green - validated on white for colour-vision
+     separation (worst pair dE 8.3 protan) and >=3:1 contrast */
+  --blue:#257de0; --red:#ec4647; --green:#008a17;
+  --blue-soft:#a8c9f4; --neutral:#b9bec6; --neutral2:#d7dade;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif;
+  font-weight:500; -webkit-font-smoothing:antialiased; padding-bottom:70px;
+}
+.hx{font-family:"Avenir Next Condensed","Avenir Next","Arial Narrow",sans-serif;
+    font-weight:800;line-height:.95;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+a{color:var(--blue)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+
+/* ---------- masthead ---------- */
+.masthead{padding:38px 28px 22px}
+.masthead h1{font-family:"Avenir Next Condensed","Avenir Next",sans-serif;font-weight:800;
+  text-transform:uppercase;font-size:clamp(26px,3.8vw,40px);line-height:1;letter-spacing:-.005em}
+.masthead h1 em{font-style:normal;color:var(--blue)}
+.masthead p{margin-top:14px;max-width:760px;font-size:15.5px;line-height:1.6;color:var(--ink2)}
+
+/* ---------- top bar ---------- */
+header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:13px 0}
+.topbar .tabs{margin-right:auto}
+.brand{font:700 14px/1 "Avenir Next",sans-serif;letter-spacing:.14em;text-transform:uppercase;
+  white-space:nowrap;color:var(--ink)}
+.brand span{color:var(--ink3)}
+/* section menu: one scrollable row under the title bar */
+.secnav{display:flex;gap:2px;overflow-x:auto;padding:0 28px 9px;scrollbar-width:none}
+.secnav::-webkit-scrollbar{display:none}
+.secnav a{font:600 12.5px/1 "Avenir Next",sans-serif;color:var(--ink2);text-decoration:none;
+  padding:7px 11px;border-radius:7px;white-space:nowrap}
+.secnav a:hover{background:var(--line2);color:var(--ink)}
+.secnav a.on{color:var(--blue);background:var(--line2)}
+section{scroll-margin-top:104px}
+
+/* ---------- stock room ---------- */
+.ctrls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:20px}
+.ctrls input,.ctrls select{font:500 14px/1 "Avenir Next",sans-serif;color:var(--ink);
+  background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.ctrls input{min-width:240px}
+.ctrls input:focus,.ctrls select:focus{outline:2px solid var(--blue);outline-offset:-1px}
+.pill{display:inline-block;font:700 10.5px/1 "Avenir Next",sans-serif;letter-spacing:.08em;
+  text-transform:uppercase;padding:5px 9px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:#e4f4e7;color:#036117}
+.pill.low{background:#fde9ea;color:#a6191f}
+.pill.out{background:var(--red);color:#fff}
+.pill.flat{background:var(--line2);color:var(--ink2)}
+.qty{font-variant-numeric:tabular-nums;font-weight:700}
+tr.isLow td{background:#fff7f7}
+tr.isOut td{background:#fdeaea}
+.sortable{cursor:pointer;user-select:none}
+.sortable:hover{color:var(--ink)}
+.sortable .ar{color:var(--blue)}
+.empty-state{border:1px dashed var(--line);border-radius:12px;padding:28px;text-align:center;
+  color:var(--ink2);line-height:1.6;font-size:14.5px}
+.tabs{display:flex;gap:2px;border:1px solid var(--line);padding:3px;border-radius:8px}
+.tabs button{font:600 13px/1 "Avenir Next",sans-serif;letter-spacing:.04em;
+  color:var(--ink2);background:none;border:0;padding:8px 15px;border-radius:6px;cursor:pointer}
+.tabs button.on{background:var(--ink);color:#fff}
+.tabs button:hover:not(.on){background:var(--line2);color:var(--ink)}
+.toggle{font:600 12px/1 "Avenir Next",sans-serif;letter-spacing:.04em;
+  color:var(--ink2);background:none;border:1px solid var(--line);padding:9px 13px;
+  border-radius:8px;cursor:pointer}
+.toggle:hover{border-color:var(--ink3)}
+.toggle.on{border-color:var(--ink);color:var(--ink);background:var(--line2)}
+
+/* ---------- hero ---------- */
+.hero{padding:38px 0 26px}
+.kicker{display:inline-block;font:600 12px/1 "Avenir Next",sans-serif;
+  letter-spacing:.13em;text-transform:uppercase;color:var(--ink2);
+  border:1px solid var(--line);padding:8px 13px;border-radius:999px}
+.big{font-size:clamp(78px,13vw,160px);letter-spacing:-.025em;margin:16px 0 0}
+.big .u{font-size:.3em;color:var(--blue);margin-left:.14em;letter-spacing:.01em}
+.heroSub{font-size:clamp(16px,1.8vw,19px);line-height:1.5;max-width:720px;margin-top:10px;color:var(--ink2)}
+.heroSub b{color:var(--ink);font-weight:700}
+.heroWhen{display:block;margin-top:12px;font-size:.88em;color:var(--ink3)}
+
+/* ---------- stat strip ---------- */
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:26px 0 8px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#fff}
+.stat b{display:block;font-family:"Avenir Next Condensed","Avenir Next",sans-serif;font-weight:800;
+  font-size:34px;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.stat span{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink3);margin-top:7px;font-weight:600}
+
+/* ---------- sections ---------- */
+section{padding:46px 0 6px}
+h2{font-family:"Avenir Next Condensed","Avenir Next",sans-serif;font-weight:800;text-transform:uppercase;
+  font-size:clamp(26px,3.6vw,38px);line-height:1;letter-spacing:-.005em}
+h2 em{font-style:normal;color:var(--blue)}
+.lede{color:var(--ink2);font-size:15px;line-height:1.55;max-width:760px;margin-top:9px}
+.lede b{color:var(--ink);font-weight:700}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;margin-top:20px}
+.rwOpen .stat,.rwOpen .copybox,.rwOpen ul.plain li{background:#fff}
+.card.light{background:var(--panel)}
+.card.light .mut{color:var(--ink2)}
+.mut{color:var(--ink2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+
+/* ---------- bar rows ---------- */
+.rows{display:flex;flex-direction:column;gap:9px}
+.rw{display:grid;grid-template-columns:minmax(120px,200px) 1fr auto;gap:14px;align-items:center;
+  cursor:pointer;border:0;background:none;color:inherit;text-align:left;font:inherit;
+  padding:5px 7px;border-radius:8px}
+.rw:hover{background:var(--line2)}
+.rw.sel{background:none;outline:none}
+/* the open instrument: row and detail inside one tinted, outlined box */
+.rwOpen{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--blue);
+  border-radius:12px;padding:4px 10px 16px;margin:6px 0}
+.rwOpen .rw{width:100%}   /* a button is shrink-to-fit outside a flex row */
+.rwOpen .rw:hover{background:rgba(0,0,0,.03)}
+.rwOpen .rw .nm{color:var(--blue)}
+.rw .nm{font-family:"Avenir Next Condensed","Avenir Next",sans-serif;font-weight:800;font-size:17px;
+  text-transform:uppercase;line-height:1.1}
+.track{display:block;background:var(--line2);border-radius:4px;height:16px;overflow:hidden}
+.bar{display:block;height:100%;border-radius:4px;background:var(--blue);
+  transition:width .4s cubic-bezier(.2,.9,.2,1)}
+.rw .vl{font-family:"Avenir Next Condensed","Avenir Next",sans-serif;font-weight:800;font-size:18px;
+  white-space:nowrap;font-variant-numeric:tabular-nums}
+.rw .vl small{display:block;font:500 11px/1 "Avenir Next",sans-serif;color:var(--ink3);
+  letter-spacing:.03em;text-align:right;margin-top:3px}
+
+/* ---------- detail drawer ---------- */
+.detail{margin-top:10px;border-top:1px solid var(--line);padding-top:18px;display:none}
+.detail.on{display:block}
+.detail h3{font-family:"Avenir Next Condensed","Avenir Next",sans-serif;font-weight:800;font-size:26px;
+  text-transform:uppercase;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+.chip{display:inline-block;font:600 11px/1 "Avenir Next",sans-serif;letter-spacing:.07em;
+  text-transform:uppercase;border:1px solid var(--line);background:#fff;
+  padding:7px 11px;border-radius:999px;color:var(--ink2)}
+.chip.hi{border-color:var(--blue);color:var(--blue)}
+.chip.co{border-color:var(--red);color:var(--red)}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}
+.linkbox{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+ul.plain{list-style:none;display:flex;flex-direction:column;gap:10px;margin-top:10px}
+ul.plain li{font-size:14px;line-height:1.5;border-left:3px solid var(--line);padding-left:12px}
+.linkbox ul{list-style:none;display:flex;flex-direction:column;gap:8px;margin-top:9px}
+.linkbox li{background:var(--panel);border-left:3px solid var(--blue);padding:10px 13px;
+  border-radius:0 8px 8px 0;font-size:14px;line-height:1.45}
+.warnline{color:var(--red);font-weight:600}
+.empty{font-size:13.5px;color:var(--ink2);line-height:1.55}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:.88em;background:var(--line2);
+  padding:2px 6px;border-radius:5px;color:var(--ink)}
+
+/* ---------- copyable citation ---------- */
+.copybox{border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff}
+.copyhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.warn{border-left:3px solid var(--red);background:#fdf3f3;padding:10px 13px;
+  border-radius:0 8px 8px 0;font-size:13.5px;line-height:1.5;color:var(--ink);margin-bottom:12px}
+.copytext{font-size:14.5px;line-height:1.55;color:var(--ink)}
+
+/* ---------- charts ---------- */
+svg{display:block;width:100%;overflow:visible}
+.gl{stroke:var(--line);stroke-width:1}
+.axt{font:500 11px "Avenir Next",sans-serif;fill:var(--ink3);letter-spacing:.02em}
+.mbar{transition:y .4s cubic-bezier(.2,.9,.2,1),height .4s cubic-bezier(.2,.9,.2,1)}
+.mbar:hover{fill:var(--red)!important}
+.cum{fill:none;stroke:var(--red);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.heat text{font:500 11px "Avenir Next",sans-serif}
+/* no hover outline on grid cells: the tooltip carries the number, and a ring
+   around one cell in a dense grid reads as a box dropped on top of it */
+.cell{stroke:#fff;stroke-width:2}
+.lgnd{display:flex;align-items:center;gap:18px;font:500 11px "Avenir Next",sans-serif;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-top:12px;flex-wrap:wrap}
+.lgnd .key{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.lgnd i{display:block;width:22px;height:11px;border-radius:2px}
+.switchline{stroke:var(--ink3);stroke-width:1;stroke-dasharray:4 4}
+
+/* ---------- superlatives ---------- */
+.stick{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:20px}
+.sk{border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:10px;padding:18px;background:#fff}
+.sk h4{font:600 11px/1 "Avenir Next",sans-serif;letter-spacing:.11em;text-transform:uppercase;color:var(--ink3)}
+.sk b{display:block;font-family:"Avenir Next Condensed","Avenir Next",sans-serif;font-weight:800;
+  font-size:44px;line-height:1;margin:10px 0 6px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.sk p{font-size:13.5px;line-height:1.45;color:var(--ink2)}
+.sk.a{border-top-color:var(--blue)}
+.sk.b{border-top-color:var(--red)}
+.sk.c{border-top-color:var(--green)}
+.sk.d{border-top-color:var(--ink)}
+
+/* ---------- table ---------- */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font:600 11px/1 "Avenir Next",sans-serif;letter-spacing:.1em;text-transform:uppercase;
+  text-align:right;color:var(--ink3);padding:0 10px 10px;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:9px 10px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover{background:var(--line2)}
+
+footer{margin-top:48px;border-top:1px solid var(--line);padding-top:24px;color:var(--ink2);
+  font-size:13px;line-height:1.65}
+footer b{color:var(--ink)}
+footer ul{margin:10px 0 0 18px}
+footer li{margin-bottom:5px}
+.tip{position:fixed;pointer-events:none;z-index:99;background:var(--ink);color:#fff;
+  border-radius:7px;padding:8px 11px;font:500 12.5px/1.4 "Avenir Next",sans-serif;
+  box-shadow:0 6px 20px rgba(0,0,0,.18);display:none;max-width:250px}
+.tip b{font-weight:700}
+
+/* ---------- narrow screens ---------- */
+@media (max-width:620px){
+  .wrap{padding:0 16px}
+  .brand span{display:none}
+  .brand{font-size:12.5px;letter-spacing:.1em}
+  .topbar{gap:12px;padding:11px 0}
+  .secnav{padding:0 16px 8px}
+  .strip{grid-template-columns:repeat(2,1fr);gap:10px}
+  .masthead{padding:26px 16px 16px}
+  .masthead p{font-size:14.5px}
+  section{scroll-margin-top:122px}
+  .secnav{padding:0 16px 8px}
+  .masthead{padding:26px 16px 16px}
+  .masthead p{font-size:14.5px}
+  section{scroll-margin-top:122px}
+  .tabs button{padding:7px 11px;font-size:12px}
+  .toggle{padding:7px 10px;font-size:11px}
+  .rw{grid-template-columns:1fr auto;gap:6px 10px;
+      grid-template-areas:"nm vl" "track track"}
+  .rw .nm{grid-area:nm;font-size:15px}
+  .rw .vl{grid-area:vl}
+  .rw .track{grid-area:track;height:12px}
+  .rw .vl{font-size:16px}
+  .ctrls input{min-width:0;width:100%}
+  section{padding:34px 0 4px}
+  .card{padding:16px;border-radius:10px}
+}
+
+/* ---------- print / save as PDF ---------- */
+@media print{
+  @page{margin:14mm}
+  body{padding:0}
+  header{position:static;border-bottom:1px solid #ccc}
+  .masthead{padding:0 0 12px}
+  .tabs,.toggle,.secnav,.ctrls{display:none!important}
+  .card,.stat,.sk,.copybox{break-inside:avoid;page-break-inside:avoid}
+  section{break-inside:auto;padding:18px 0 0}
+  h2{break-after:avoid;page-break-after:avoid}
+  .big{font-size:64px}
+  .tip{display:none!important}
+  a{text-decoration:none;color:inherit}
+  #heat > div{overflow:visible!important}
+}
